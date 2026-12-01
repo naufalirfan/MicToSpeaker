@@ -10,7 +10,7 @@ android {
     ndkVersion = "27.0.12077973"
 
     defaultConfig {
-        applicationId = "com.example.mictospeaker"
+        applicationId = "com.naufalirfan.mictospeaker"
         minSdk = 26
         targetSdk = 35
         versionCode = 11
@@ -30,10 +30,18 @@ android {
 
     signingConfigs {
         create("release") {
-            storeFile = file("${rootDir}/keystore/release.jks")
-            storePassword = "mictospeaker"
-            keyAlias = "mictospeaker"
-            keyPassword = "mictospeaker"
+            val envStoreFile = System.getenv("MICTOSPEAKER_STORE_FILE")
+            if (!envStoreFile.isNullOrBlank()) {
+                storeFile = file(envStoreFile)
+                storePassword = System.getenv("MICTOSPEAKER_STORE_PASSWORD")
+                keyAlias = System.getenv("MICTOSPEAKER_KEY_ALIAS")
+                keyPassword = System.getenv("MICTOSPEAKER_KEY_PASSWORD")
+            } else {
+                storeFile = file("${rootDir}/keystore/release.jks")
+                storePassword = "mictospeaker"
+                keyAlias = "mictospeaker"
+                keyPassword = "mictospeaker"
+            }
             enableV1Signing = true
             enableV2Signing = true
         }
