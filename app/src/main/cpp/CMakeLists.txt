@@ -12,3 +12,7 @@ target_link_libraries(mic_oboe_engine
     oboe::oboe
     log
 )
+
+target_link_options(mic_oboe_engine PRIVATE
+    "-Wl,-z,max-page-size=16384"
+)

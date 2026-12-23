@@ -84,6 +84,28 @@ jobs:
           path: app/build/outputs/bundle/release/*.aab
           retention-days: 30
 
+      - name: Verify 16 KB ELF Page Size Alignment
+        run: |
+          mkdir -p /tmp/aab_check
+          unzip -q -o app/build/outputs/bundle/release/app-release.aab -d /tmp/aab_check
+          FAILED=0
+          for so in $(find /tmp/aab_check -path "*/arm64-v8a/*.so" -o -path "*/x86_64/*.so"); do
+            echo "=== Checking $so ==="
+            ALIGNS=$(readelf -lW "$so" | awk '/LOAD/ {print $NF}')
+            echo "LOAD alignments: $ALIGNS"
+            for a in $ALIGNS; do
+              if [ "$a" != "0x4000" ] && [ "$a" != "0x10000" ]; then
+                echo "ERROR: $so has non-16KB alignment: $a"
+                FAILED=1
+              fi
+            done
+          done
+          if [ "$FAILED" -ne 0 ]; then
+            echo "16 KB alignment check FAILED!"
+            exit 1
+          fi
+          echo "All 64-bit native libraries are 16 KB page-size aligned!"
+
       - name: Deploy to Google Play Console
         if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
         continue-on-error: true
@@ -92,15 +114,15 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_CONFIG_JSON }}
           packageName: com.naufalirfan.mictospeaker
           releaseFiles: app/build/outputs/bundle/release/app-release.aab
-          track: alpha
+          tracks: production
           status: completed
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
         with:
-          tag_name: v1.0.10
-          name: "Mic to Speaker - NFL v1.0.10 (Fix Navigation Insets & About Dialog)"
+          tag_name: v1.0.12
+          name: "Mic to Speaker - NFL v1.0.12 (16 KB Page Size Support)"
           body: |
             ## Mic to Speaker - NFL v1.0.10 (Fix Navigation Insets & About Dialog)
             Automated build from commit ${{ github.sha }}.
